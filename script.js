@@ -1,0 +1,266 @@
+const SIZE = 4;
+const MAX_PIECES = 4;
+const GRAVITY_SWITCH_MOVES = 4;
+
+const HUMAN_PLAYER = "X";
+const BOT_PLAYER = "O";
+
+let gameMode = null; // BOT | TWO_PLAYER
+let botDifficulty = "HARD";
+
+let board = [];
+let currentPlayer = HUMAN_PLAYER;
+let moveHistory = [];
+let gravityDirections = ["DOWN", "UP", "LEFT", "RIGHT"];
+let gravityIndex = 0;
+let moveCount = 0;
+let gameOver = false;
+
+let leaderboard = { X: 0, O: 0, totalGames: 0 }; // Cumulative wins
+let sessionLeaderboard = { X: 0, O: 0, totalGames: 0 }; // Resets on reload
+
+const boardDiv = document.getElementById("board");
+const statusText = document.getElementById("status");
+const gravityText = document.getElementById("gravity");
+const xWinsText = document.getElementById("xWins");
+const oWinsText = document.getElementById("oWins");
+const totalGamesText = document.getElementById("totalGames");
+const difficultySelect = document.getElementById("difficulty");
+
+/* ---------- MODE ---------- */
+
+function startGame(mode) {
+  gameMode = mode;
+  botDifficulty = difficultySelect.value;
+  initBoard();
+}
+
+function resetGame() {
+  if (gameMode) initBoard();
+}
+
+/* ---------- INIT ---------- */
+
+function initBoard() {
+  board = Array.from({ length: SIZE }, () => Array(SIZE).fill(null));
+  boardDiv.innerHTML = "";
+  moveHistory = [];
+  moveCount = 0;
+  gravityIndex = 0;
+  currentPlayer = HUMAN_PLAYER;
+  gameOver = false;
+
+  gravityText.textContent = gravityDirections[gravityIndex];
+  statusText.textContent =
+    gameMode === "BOT" ? "Your Turn (X)" : "Player X's Turn";
+
+  for (let i = 0; i < 16; i++) {
+    const cell = document.createElement("div");
+    cell.className = "cell";
+    cell.onclick = () => handleMove(i);
+    boardDiv.appendChild(cell);
+  }
+
+  renderBoard();
+}
+
+/* ---------- LEADERBOARD ---------- */
+
+function loadLeaderboard() {
+  const data = localStorage.getItem("gravityTTTLeaderboard");
+  if (data) leaderboard = JSON.parse(data);
+
+  // Reset session wins on reload
+  sessionLeaderboard = { X: 0, O: 0, totalGames: 0 };
+
+  updateLeaderboardUI();
+}
+
+function saveLeaderboard() {
+  localStorage.setItem("gravityTTTLeaderboard", JSON.stringify(leaderboard));
+}
+
+function updateLeaderboardUI() {
+  xWinsText.textContent = sessionLeaderboard.X + " (" + leaderboard.X + ")";
+  oWinsText.textContent = sessionLeaderboard.O + " (" + leaderboard.O + ")";
+  totalGamesText.textContent = sessionLeaderboard.totalGames + " (" + leaderboard.totalGames + ")";
+}
+
+/* ---------- GAME ---------- */
+
+function handleMove(index) {
+  if (gameOver) return;
+  if (gameMode === "BOT" && currentPlayer === BOT_PLAYER) return;
+  makeMove(index);
+}
+
+function makeMove(index) {
+  const r = Math.floor(index / 4);
+  const c = index % 4;
+  if (board[r][c]) return;
+
+  board[r][c] = currentPlayer;
+  moveHistory.push({ r, c, player: currentPlayer });
+  moveCount++;
+
+  const moves = moveHistory.filter(m => m.player === currentPlayer);
+  if (moves.length > MAX_PIECES) {
+    const old = moves[0];
+    board[old.r][old.c] = null;
+    moveHistory.splice(moveHistory.indexOf(old), 1);
+  }
+
+  if (moveCount % GRAVITY_SWITCH_MOVES === 0) {
+    switchGravity();
+    applyGravity();
+  }
+
+  renderBoard();
+
+  if (checkWin(currentPlayer)) {
+    endGame(currentPlayer);
+    return;
+  }
+
+  currentPlayer = currentPlayer === "X" ? "O" : "X";
+  statusText.textContent =
+    gameMode === "BOT"
+      ? currentPlayer === "X" ? "Your Turn (X)" : "Bot Thinking..."
+      : `Player ${currentPlayer}'s Turn`;
+
+  if (gameMode === "BOT" && currentPlayer === BOT_PLAYER) {
+    setTimeout(botMove, 600);
+  }
+}
+
+/* ---------- BOT ---------- */
+
+function botMove() {
+  if (gameOver) return;
+
+  let move;
+  if (botDifficulty === "EASY") move = randomMove();
+  else if (botDifficulty === "MEDIUM") move = blockOnlyMove();
+  else move = smartMove();
+
+  if (move !== null) makeMove(move);
+}
+
+function randomMove() {
+  const empty = [];
+  for (let i = 0; i < 16; i++) {
+    const r = Math.floor(i / 4);
+    const c = i % 4;
+    if (!board[r][c]) empty.push(i);
+  }
+  return empty[Math.floor(Math.random() * empty.length)];
+}
+
+function blockOnlyMove() {
+  for (let i = 0; i < 16; i++) {
+    const r = Math.floor(i / 4);
+    const c = i % 4;
+    if (!board[r][c]) {
+      board[r][c] = HUMAN_PLAYER;
+      if (checkWin(HUMAN_PLAYER)) {
+        board[r][c] = null;
+        return i;
+      }
+      board[r][c] = null;
+    }
+  }
+  return randomMove();
+}
+
+function smartMove() {
+  for (let i = 0; i < 16; i++) {
+    const r = Math.floor(i / 4);
+    const c = i % 4;
+    if (!board[r][c]) {
+      board[r][c] = BOT_PLAYER;
+      if (checkWin(BOT_PLAYER)) {
+        board[r][c] = null;
+        return i;
+      }
+      board[r][c] = null;
+    }
+  }
+  return blockOnlyMove();
+}
+
+/* ---------- END ---------- */
+
+function endGame(winner) {
+  gameOver = true;
+
+  leaderboard[winner]++;
+  leaderboard.totalGames++;
+  sessionLeaderboard[winner]++;
+  sessionLeaderboard.totalGames++;
+
+  saveLeaderboard();
+  updateLeaderboardUI();
+
+  statusText.textContent =
+    gameMode === "BOT"
+      ? winner === "X" ? "You Win! 🎉" : "Bot Wins 🤖"
+      : `Player ${winner} Wins! 🎉`;
+
+  setTimeout(initBoard, 1500);
+}
+
+/* ---------- GRAVITY ---------- */
+
+function switchGravity() {
+  gravityIndex = (gravityIndex + 1) % gravityDirections.length;
+  gravityText.textContent = gravityDirections[gravityIndex];
+}
+
+function applyGravity() {
+  const d = gravityDirections[gravityIndex];
+  if (d === "DOWN" || d === "UP") {
+    for (let c = 0; c < 4; c++) {
+      let stack = [];
+      for (let r = 0; r < 4; r++) if (board[r][c]) stack.push(board[r][c]);
+      for (let r = 0; r < 4; r++) {
+        board[d === "DOWN" ? 3 - r : r][c] = stack.pop() || null;
+      }
+    }
+  }
+  if (d === "LEFT" || d === "RIGHT") {
+    for (let r = 0; r < 4; r++) {
+      let stack = board[r].filter(v => v);
+      while (stack.length < 4)
+        d === "LEFT" ? stack.push(null) : stack.unshift(null);
+      board[r] = stack;
+    }
+  }
+}
+
+/* ---------- WIN ---------- */
+
+function checkWin(p) {
+  for (let i = 0; i < 4; i++) {
+    if (board[i].every(v => v === p)) return true;
+    if (board.map(r => r[i]).every(v => v === p)) return true;
+  }
+  if (board.map((r, i) => r[i]).every(v => v === p)) return true;
+  if (board.map((r, i) => r[3 - i]).every(v => v === p)) return true;
+  return false;
+}
+
+/* ---------- RENDER ---------- */
+
+function renderBoard() {
+  document.querySelectorAll(".cell").forEach((cell, i) => {
+    const r = Math.floor(i / 4);
+    const c = i % 4;
+    cell.textContent = board[r][c] || "";
+    cell.className = "cell";
+    if (board[r][c]) cell.classList.add(board[r][c]);
+  });
+}
+
+/* ---------- START ---------- */
+
+loadLeaderboard();
