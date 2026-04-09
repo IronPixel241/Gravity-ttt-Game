@@ -9,36 +9,67 @@
 
   <div class="container">
 
-    <h1>Gravity Tic Tac Toe (4×4)</h1>
+    <h1 class="game-title">Gravity Tic Tac Toe</h1>
 
-    <div class="mode-select">
-      <button onclick="startGame('BOT')">Play vs Bot</button>
-      <button onclick="startGame('TWO_PLAYER')">2 Player Mode</button>
+    <div class="top-controls">
+      <div class="mode-select">
+        <button class="btn" onclick="startGame('BOT')">▶ vs Bot</button>
+        <button class="btn" onclick="startGame('TWO_PLAYER')">👥 2 Player</button>
+      </div>
+      <div class="difficulty">
+        <label>Level</label>
+        <select id="difficulty">
+          <option value="EASY">Easy</option>
+          <option value="MEDIUM">Medium</option>
+          <option value="HARD" selected>Hard</option>
+        </select>
+      </div>
     </div>
 
-    <div class="difficulty">
-      <label>Bot Difficulty:</label>
-      <select id="difficulty">
-        <option value="EASY">Easy</option>
-        <option value="MEDIUM">Medium</option>
-        <option value="HARD" selected>Hard</option>
-      </select>
+    <p id="status">SELECT A MODE TO BEGIN</p>
+
+    <div class="middle-row">
+
+      <div class="board-wrap">
+        <div class="board" id="board"></div>
+      </div>
+
+      <div class="side-panel">
+
+        <div class="leaderboard">
+          <h2>Scoreboard</h2>
+          <div class="lb-row">
+            <span class="lb-label">Player X</span>
+            <span class="lb-val-x" id="xWins">0</span>
+          </div>
+          <div class="lb-row">
+            <span class="lb-label">Player O</span>
+            <span class="lb-val-o" id="oWins">0</span>
+          </div>
+          <div class="lb-row">
+            <span class="lb-label">Games</span>
+            <span class="lb-val-t" id="totalGames">0</span>
+          </div>
+        </div>
+
+        <div class="gravity-card">
+          <span class="gravity-label">Gravity</span>
+          <div class="gravity-arrow" id="gravityArrow">⬇</div>
+          <span id="gravity-val">DOWN</span>
+        </div>
+
+      </div>
     </div>
 
-    <p id="status">Select a mode to start</p>
-
-    <div class="board" id="board"></div>
-
-    <div class="leaderboard">
-      <h2>Leaderboard</h2>
-      <p>Total Games: <span id="totalGames">0</span></p>
-      <p>Player X Wins: <span id="xWins">0</span></p>
-      <p>Player O Wins: <span id="oWins">0</span></p>
-    </div>
-
-    <div class="info">
-      <p>Gravity Direction: <span id="gravity">DOWN</span></p>
-      <button onclick="resetGame()">Restart</button>
+    <div class="bottom-row">
+      <span class="move-label">Moves</span>
+      <div class="move-dots" id="moveDots">
+        <div class="move-dot" id="dot0"></div>
+        <div class="move-dot" id="dot1"></div>
+        <div class="move-dot" id="dot2"></div>
+        <div class="move-dot" id="dot3"></div>
+      </div>
+      <button class="btn btn-restart" onclick="resetGame()">↺ Restart</button>
     </div>
 
   </div>
