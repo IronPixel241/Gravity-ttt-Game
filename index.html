@@ -70,8 +70,139 @@
         <div class="move-dot" id="dot3"></div>
       </div>
       <button class="btn btn-restart" onclick="resetGame()">↺ Restart</button>
+      <button class="btn btn-help" onclick="openHelp()">? How to Play</button>
     </div>
 
+  </div>
+
+  <!-- ── Help Modal ── -->
+  <div class="modal-backdrop" id="modalBackdrop" onclick="closeHelp()">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h2 class="modal-title">HOW TO PLAY</h2>
+        <button class="modal-close" onclick="closeHelp()">✕</button>
+      </div>
+
+      <div class="tab-bar">
+        <button class="tab active" onclick="switchTab(this,'tab-basics')">Basics</button>
+        <button class="tab" onclick="switchTab(this,'tab-gravity')">Gravity</button>
+        <button class="tab" onclick="switchTab(this,'tab-pieces')">Pieces</button>
+        <button class="tab" onclick="switchTab(this,'tab-tips')">Tips</button>
+      </div>
+
+      <div class="tab-content" id="tab-basics">
+        <div class="rule-item">
+          <div class="rule-icon" style="color:var(--x-color)">⊞</div>
+          <div>
+            <div class="rule-title">4×4 Grid</div>
+            <div class="rule-desc">The board is a 4×4 grid. Players take turns placing their symbol — <span class="tag-x">X</span> goes first, then <span class="tag-o">O</span>.</div>
+          </div>
+        </div>
+        <div class="rule-item">
+          <div class="rule-icon" style="color:var(--accent)">🏆</div>
+          <div>
+            <div class="rule-title">Win Condition</div>
+            <div class="rule-desc">Get <strong>4 in a row</strong> — horizontally, vertically, or diagonally — to win the game.</div>
+          </div>
+        </div>
+        <div class="rule-item">
+          <div class="rule-icon" style="color:var(--o-color)">🎮</div>
+          <div>
+            <div class="rule-title">Two Modes</div>
+            <div class="rule-desc"><strong>vs Bot</strong> — challenge the AI at Easy, Medium, or Hard. <strong>2 Player</strong> — play locally against a friend.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-content hidden" id="tab-gravity">
+        <div class="rule-item">
+          <div class="rule-icon" style="color:var(--accent)">⬇</div>
+          <div>
+            <div class="rule-title">What is Gravity?</div>
+            <div class="rule-desc">After every <strong>4 moves</strong>, gravity shifts direction. All pieces on the board slide to the new side instantly.</div>
+          </div>
+        </div>
+        <div class="rule-item">
+          <div class="rule-icon" style="color:var(--accent)">🔄</div>
+          <div>
+            <div class="rule-title">Gravity Cycle</div>
+            <div class="rule-desc">Gravity rotates through four directions in order: <span class="tag-g">DOWN → UP → LEFT → RIGHT</span> — then repeats.</div>
+          </div>
+        </div>
+        <div class="rule-item">
+          <div class="rule-icon" style="color:var(--x-color)">👁</div>
+          <div>
+            <div class="rule-title">Watch the Indicator</div>
+            <div class="rule-desc">The <strong>Gravity card</strong> on the right always shows the current direction. Plan ahead — the switch happens right after the 4th move of each cycle.</div>
+          </div>
+        </div>
+        <div class="gravity-cycle-viz">
+          <div class="gcv-step active-step">⬇<span>DOWN</span></div>
+          <div class="gcv-arrow">→</div>
+          <div class="gcv-step">⬆<span>UP</span></div>
+          <div class="gcv-arrow">→</div>
+          <div class="gcv-step">⬅<span>LEFT</span></div>
+          <div class="gcv-arrow">→</div>
+          <div class="gcv-step">➡<span>RIGHT</span></div>
+        </div>
+      </div>
+
+      <div class="tab-content hidden" id="tab-pieces">
+        <div class="rule-item">
+          <div class="rule-icon" style="color:var(--x-color)">4</div>
+          <div>
+            <div class="rule-title">Max 4 Pieces Each</div>
+            <div class="rule-desc">Each player can have at most <strong>4 pieces</strong> on the board at once. Placing a 5th automatically removes your oldest piece.</div>
+          </div>
+        </div>
+        <div class="rule-item">
+          <div class="rule-icon" style="color:var(--o-color)">👻</div>
+          <div>
+            <div class="rule-title">Pieces Disappear</div>
+            <div class="rule-desc">Your oldest piece vanishes when you overflow. This keeps the board dynamic and prevents easy lock-ins.</div>
+          </div>
+        </div>
+        <div class="rule-item">
+          <div class="rule-icon" style="color:var(--accent)">⚡</div>
+          <div>
+            <div class="rule-title">Move Tracker</div>
+            <div class="rule-desc">The <strong>4 dots</strong> at the bottom track where you are in the current gravity cycle. When all 4 light up — gravity switches!</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-content hidden" id="tab-tips">
+        <div class="rule-item">
+          <div class="rule-icon">🧠</div>
+          <div>
+            <div class="rule-title">Think in shifts</div>
+            <div class="rule-desc">Before placing, visualise where your pieces will land <em>after</em> the next gravity switch — not just now.</div>
+          </div>
+        </div>
+        <div class="rule-item">
+          <div class="rule-icon">🎯</div>
+          <div>
+            <div class="rule-title">Corner control</div>
+            <div class="rule-desc">Corners survive most gravity shifts. Building from corners gives you lines in multiple directions.</div>
+          </div>
+        </div>
+        <div class="rule-item">
+          <div class="rule-icon">🔥</div>
+          <div>
+            <div class="rule-title">Force the oldest piece out</div>
+            <div class="rule-desc">If your opponent is threatening a line, place aggressively to force their oldest blocker off the board.</div>
+          </div>
+        </div>
+        <div class="rule-item">
+          <div class="rule-icon" style="color:var(--o-color)">🤖</div>
+          <div>
+            <div class="rule-title">Hard mode is hard</div>
+            <div class="rule-desc">The Hard bot will always block your win if it can. Bait it into blocking the wrong line, then pivot.</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
   </div>
 
   <script src="script.js"></script>

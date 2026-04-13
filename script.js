@@ -295,3 +295,24 @@ function renderBoard() {
 /* ---------- START ---------- */
 
 loadLeaderboard();
+
+/* ---------- HELP MODAL ---------- */
+
+function openHelp() {
+  document.getElementById("modalBackdrop").classList.add("open");
+}
+
+function closeHelp() {
+  document.getElementById("modalBackdrop").classList.remove("open");
+}
+
+function switchTab(btn, tabId) {
+  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+  document.querySelectorAll(".tab-content").forEach(t => t.classList.add("hidden"));
+  btn.classList.add("active");
+  document.getElementById(tabId).classList.remove("hidden");
+}
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") closeHelp();
+});

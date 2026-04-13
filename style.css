@@ -427,3 +427,214 @@ body::after {
   color: var(--text-muted);
   text-transform: uppercase;
 }
+
+/* ── Help button ── */
+.btn-help {
+  border-color: rgba(255,45,120,0.4);
+  color: var(--o-color);
+  background: rgba(255,45,120,0.05);
+}
+.btn-help:hover {
+  background: rgba(255,45,120,0.12);
+  border-color: var(--o-color);
+  box-shadow: 0 0 16px rgba(255,45,120,0.25);
+}
+
+/* ── Modal backdrop ── */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(4,5,15,0.85);
+  backdrop-filter: blur(6px);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+.modal-backdrop.open {
+  opacity: 1;
+  pointer-events: all;
+}
+
+/* ── Modal box ── */
+.modal {
+  background: #080b1a;
+  border: 1px solid rgba(0,245,255,0.2);
+  border-radius: 20px;
+  width: 420px;
+  max-width: 92vw;
+  padding: 0;
+  position: relative;
+  overflow: hidden;
+  transform: translateY(20px) scale(0.97);
+  transition: transform 0.25s cubic-bezier(0.34,1.56,0.64,1);
+  box-shadow: 0 0 60px rgba(0,245,255,0.1), 0 0 120px rgba(255,45,120,0.07);
+}
+.modal-backdrop.open .modal {
+  transform: translateY(0) scale(1);
+}
+
+/* top gradient bar */
+.modal::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--x-color), var(--o-color));
+}
+
+/* ── Modal header ── */
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px 0;
+}
+.modal-title {
+  font-family: 'Orbitron', monospace;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.18em;
+  background: linear-gradient(90deg, var(--x-color), #fff);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.modal-close {
+  background: none;
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 50%;
+  color: var(--text-muted);
+  width: 28px;
+  height: 28px;
+  font-size: 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  padding: 0;
+}
+.modal-close:hover {
+  border-color: var(--o-color);
+  color: var(--o-color);
+  box-shadow: 0 0 10px rgba(255,45,120,0.3);
+}
+
+/* ── Tabs ── */
+.tab-bar {
+  display: flex;
+  gap: 4px;
+  padding: 14px 20px 0;
+}
+.tab {
+  font-family: 'Orbitron', monospace;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 6px 12px;
+  border-radius: 6px 6px 0 0;
+  border: 1px solid transparent;
+  border-bottom: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.tab:hover { color: var(--x-color); }
+.tab.active {
+  background: rgba(0,245,255,0.08);
+  border-color: rgba(0,245,255,0.2);
+  color: var(--x-color);
+}
+
+/* ── Tab content ── */
+.tab-content {
+  padding: 16px 20px 20px;
+  border-top: 1px solid rgba(0,245,255,0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 220px;
+}
+.tab-content.hidden { display: none; }
+
+/* ── Rule items ── */
+.rule-item {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 10px;
+  padding: 11px 14px;
+  text-align: left;
+  transition: border-color 0.2s;
+}
+.rule-item:hover { border-color: rgba(0,245,255,0.15); }
+
+.rule-icon {
+  font-size: 20px;
+  width: 28px;
+  flex-shrink: 0;
+  text-align: center;
+  margin-top: 1px;
+}
+.rule-title {
+  font-family: 'Orbitron', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text-bright);
+  margin-bottom: 4px;
+}
+.rule-desc {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+.rule-desc strong { color: rgba(255,255,255,0.85); font-weight: 600; }
+.rule-desc em { color: var(--x-color); font-style: normal; }
+
+/* inline tags */
+.tag-x { color: var(--x-color); font-family: 'Orbitron', monospace; font-size: 11px; font-weight: 700; }
+.tag-o { color: var(--o-color); font-family: 'Orbitron', monospace; font-size: 11px; font-weight: 700; }
+.tag-g { color: var(--accent); font-family: 'Orbitron', monospace; font-size: 10px; font-weight: 700; }
+
+/* ── Gravity cycle visualiser ── */
+.gravity-cycle-viz {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 0 2px;
+}
+.gcv-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  font-size: 18px;
+  opacity: 0.4;
+  transition: opacity 0.3s;
+}
+.gcv-step span {
+  font-family: 'Orbitron', monospace;
+  font-size: 8px;
+  color: var(--text-muted);
+  letter-spacing: 0.08em;
+}
+.gcv-step.active-step {
+  opacity: 1;
+  filter: drop-shadow(0 0 6px var(--accent));
+}
+.gcv-arrow {
+  color: var(--text-muted);
+  font-size: 12px;
+  margin-bottom: 14px;
+}
