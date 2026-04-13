@@ -29,16 +29,179 @@ const oWinsText = document.getElementById("oWins");
 const totalGamesText = document.getElementById("totalGames");
 const difficultySelect = document.getElementById("difficulty");
 
+/* ============================================================
+   SOUND ENGINE  — 100% Web Audio API, zero external files
+   ============================================================ */
+
+let audioCtx = null;
+let soundEnabled = true;
+
+function getCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  return audioCtx;
+}
+
+/* Low-level helpers */
+function osc(ctx, type, freq, startTime, duration, gainPeak, endFreq) {
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.connect(g); g.connect(ctx.destination);
+  o.type = type;
+  o.frequency.setValueAtTime(freq, startTime);
+  if (endFreq !== undefined)
+    o.frequency.exponentialRampToValueAtTime(endFreq, startTime + duration);
+  g.gain.setValueAtTime(0, startTime);
+  g.gain.linearRampToValueAtTime(gainPeak, startTime + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+  o.start(startTime);
+  o.stop(startTime + duration + 0.01);
+}
+
+function noise(ctx, startTime, duration, gainPeak, filterFreq) {
+  const bufSize = ctx.sampleRate * duration;
+  const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  const flt = ctx.createBiquadFilter();
+  flt.type = "bandpass";
+  flt.frequency.value = filterFreq || 1000;
+  flt.Q.value = 0.8;
+  const g = ctx.createGain();
+  src.connect(flt); flt.connect(g); g.connect(ctx.destination);
+  g.gain.setValueAtTime(gainPeak, startTime);
+  g.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+  src.start(startTime);
+  src.stop(startTime + duration + 0.01);
+}
+
+/* ── Individual sound definitions ── */
+
+// Place X — bright synth blip (high, crisp)
+function sfxPlaceX() {
+  if (!soundEnabled) return;
+  const ctx = getCtx();
+  const t = ctx.currentTime;
+  osc(ctx, "sine",     880, t,        0.12, 0.28, 1320);
+  osc(ctx, "triangle", 440, t + 0.04, 0.10, 0.18, 660);
+}
+
+// Place O — softer, warmer thud
+function sfxPlaceO() {
+  if (!soundEnabled) return;
+  const ctx = getCtx();
+  const t = ctx.currentTime;
+  osc(ctx, "sine",   260, t,        0.14, 0.22, 180);
+  osc(ctx, "sine",   520, t,        0.06, 0.10, 380);
+  noise(ctx, t, 0.06, 0.04, 400);
+}
+
+// Gravity switch — woosh + pitch sweep
+function sfxGravity() {
+  if (!soundEnabled) return;
+  const ctx = getCtx();
+  const t = ctx.currentTime;
+  osc(ctx, "sawtooth", 200, t,        0.18, 0.14, 600);
+  osc(ctx, "sine",     600, t + 0.05, 0.10, 0.18, 150);
+  noise(ctx, t, 0.22, 0.07, 800);
+}
+
+// Piece removed (oldest piece vanishes) — short low blip
+function sfxRemove() {
+  if (!soundEnabled) return;
+  const ctx = getCtx();
+  const t = ctx.currentTime;
+  osc(ctx, "triangle", 300, t, 0.12, 0.12, 120);
+  noise(ctx, t, 0.08, 0.05, 300);
+}
+
+// Button click — soft UI tick
+function sfxClick() {
+  if (!soundEnabled) return;
+  const ctx = getCtx();
+  const t = ctx.currentTime;
+  osc(ctx, "sine", 660, t, 0.06, 0.10, 700);
+}
+
+// Win — ascending fanfare arpeggio
+function sfxWin() {
+  if (!soundEnabled) return;
+  const ctx = getCtx();
+  const t = ctx.currentTime;
+  const notes = [523, 659, 784, 1047];
+  notes.forEach((freq, i) => {
+    osc(ctx, "sine",     freq,       t + i * 0.1, 0.25, 0.25);
+    osc(ctx, "triangle", freq * 1.5, t + i * 0.1, 0.20, 0.08);
+  });
+  osc(ctx, "sine", 1047, t + 0.45, 0.5, 0.30);
+}
+
+// Lose / Bot wins — descending sad tones
+function sfxLose() {
+  if (!soundEnabled) return;
+  const ctx = getCtx();
+  const t = ctx.currentTime;
+  const notes = [523, 415, 330, 262];
+  notes.forEach((freq, i) => {
+    osc(ctx, "triangle", freq, t + i * 0.13, 0.25, 0.18);
+  });
+}
+
+// Game start — punchy ready sound
+function sfxStart() {
+  if (!soundEnabled) return;
+  const ctx = getCtx();
+  const t = ctx.currentTime;
+  osc(ctx, "sine",  330, t,        0.10, 0.20, 440);
+  osc(ctx, "sine",  440, t + 0.10, 0.10, 0.15, 550);
+  osc(ctx, "sine",  550, t + 0.20, 0.12, 0.25, 660);
+  noise(ctx, t, 0.08, 0.04, 600);
+}
+
+// Restart — quick double-blip
+function sfxRestart() {
+  if (!soundEnabled) return;
+  const ctx = getCtx();
+  const t = ctx.currentTime;
+  osc(ctx, "sine", 400, t,        0.08, 0.15, 500);
+  osc(ctx, "sine", 500, t + 0.09, 0.08, 0.15, 600);
+}
+
+/* ── Mute toggle (injected into bottom row via JS) ── */
+function buildMuteBtn() {
+  const btn = document.createElement("button");
+  btn.className = "btn btn-mute";
+  btn.id = "muteBtn";
+  btn.textContent = "♪ ON";
+  btn.onclick = () => {
+    soundEnabled = !soundEnabled;
+    btn.textContent = soundEnabled ? "♪ ON" : "♪ OFF";
+    btn.classList.toggle("muted", !soundEnabled);
+    if (soundEnabled) sfxClick();
+  };
+  document.querySelector(".bottom-row").appendChild(btn);
+}
+
+/* ============================================================
+   GAME LOGIC
+   ============================================================ */
+
 /* ---------- MODE ---------- */
 
 function startGame(mode) {
+  sfxStart();
   gameMode = mode;
   botDifficulty = difficultySelect.value;
   initBoard();
 }
 
 function resetGame() {
-  if (gameMode) initBoard();
+  if (gameMode) {
+    sfxRestart();
+    initBoard();
+  }
 }
 
 /* ---------- INIT ---------- */
@@ -129,11 +292,17 @@ function makeMove(index) {
   moveHistory.push({ r, c, player: currentPlayer });
   moveCount++;
 
+  // Play place sound
+  if (currentPlayer === HUMAN_PLAYER) sfxPlaceX();
+  else sfxPlaceO();
+
+  // Remove oldest piece if over limit
   const moves = moveHistory.filter(m => m.player === currentPlayer);
   if (moves.length > MAX_PIECES) {
     const old = moves[0];
     board[old.r][old.c] = null;
     moveHistory.splice(moveHistory.indexOf(old), 1);
+    setTimeout(sfxRemove, 80);
   }
 
   if (moveCount % GRAVITY_SWITCH_MOVES === 0) {
@@ -221,8 +390,10 @@ function endGame(winner) {
   updateLeaderboardUI();
 
   if (gameMode === "BOT") {
-    setStatus(winner === "X" ? "YOU WIN! 🎉" : "BOT WINS 🤖", "win");
+    if (winner === "X") { sfxWin();  setStatus("YOU WIN! 🎉", "win"); }
+    else                { sfxLose(); setStatus("BOT WINS 🤖", "win"); }
   } else {
+    sfxWin();
     setStatus(`PLAYER ${winner} WINS! 🎉`, "win");
   }
 
@@ -233,6 +404,7 @@ function endGame(winner) {
 
 function switchGravity() {
   gravityIndex = (gravityIndex + 1) % gravityDirections.length;
+  sfxGravity();
   updateGravityUI();
 }
 
@@ -292,21 +464,20 @@ function renderBoard() {
   });
 }
 
-/* ---------- START ---------- */
-
-loadLeaderboard();
-
 /* ---------- HELP MODAL ---------- */
 
 function openHelp() {
+  sfxClick();
   document.getElementById("modalBackdrop").classList.add("open");
 }
 
 function closeHelp() {
+  sfxClick();
   document.getElementById("modalBackdrop").classList.remove("open");
 }
 
 function switchTab(btn, tabId) {
+  sfxClick();
   document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
   document.querySelectorAll(".tab-content").forEach(t => t.classList.add("hidden"));
   btn.classList.add("active");
@@ -316,3 +487,8 @@ function switchTab(btn, tabId) {
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") closeHelp();
 });
+
+/* ---------- START ---------- */
+
+loadLeaderboard();
+buildMuteBtn();

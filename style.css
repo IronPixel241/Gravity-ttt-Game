@@ -638,3 +638,23 @@ body::after {
   font-size: 12px;
   margin-bottom: 14px;
 }
+
+/* ── Mute button ── */
+.btn-mute {
+  border-color: rgba(255,255,255,0.2);
+  color: rgba(255,255,255,0.5);
+  background: rgba(255,255,255,0.04);
+  font-size: 9px;
+  padding: 7px 10px;
+}
+.btn-mute:hover {
+  background: rgba(255,255,255,0.09);
+  border-color: rgba(255,255,255,0.4);
+  color: #fff;
+  box-shadow: none;
+}
+.btn-mute.muted {
+  color: rgba(255,255,255,0.25);
+  border-color: rgba(255,255,255,0.1);
+  text-decoration: line-through;
+}
